@@ -146,6 +146,74 @@ Prometheus metrics endpoint.
 
 - **URL**: `GET /metrics`
 
+### Role Management
+
+#### 1. Create Role
+Create a new role.
+
+- **URL**: `POST /roles`
+- **Body**:
+  ```json
+  {
+      "role_name": "Editor",
+      "role_description": "Content editor role",
+      "is_active": true
+  }
+  ```
+- **Response**: `201 Created` with role details.
+
+#### 2. List All Roles
+Retrieve all roles.
+
+- **URL**: `GET /roles`
+- **Response**:
+  ```json
+  [
+      {
+          "id": 1,
+          "role_name": "Admin",
+          "role_description": "Administrator role with full system access",
+          "is_active": true,
+          "created_at": "..."
+      }
+  ]
+  ```
+
+#### 3. Get Role by ID
+Retrieve a specific role.
+
+- **URL**: `GET /roles/:id`
+- **Response**:
+  ```json
+  {
+      "id": 1,
+      "role_name": "Admin",
+      "role_description": "Administrator role with full system access",
+      "is_active": true,
+      "created_at": "..."
+  }
+  ```
+
+#### 4. Update Role
+Update an existing role.
+
+- **URL**: `PUT /roles/:id`
+- **Body**:
+  ```json
+  {
+      "role_name": "Editor",
+      "role_description": "Updated editor role",
+      "is_active": false
+  }
+  ```
+- **Response**: `200 OK` with updated role details.
+
+#### 5. Delete Role
+Delete a role (soft delete).
+
+- **URL**: `DELETE /roles/:id`
+- **Response**: `200 OK` with success message.
+
 ### gRPC
 
 The service also exposes a gRPC interface on port `50051`.

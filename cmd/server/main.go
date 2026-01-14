@@ -32,7 +32,13 @@ func main() {
 
 	// 3. Database
 	dbConn := db.InitDB(cfg)
+
+	// Seed default roles
+	db.SeedDefaultRoles(dbConn)
+
+	// Repositories
 	repo := postgres.NewJobRepositoryPG(dbConn)
+	roleRepo := postgres.NewRoleRepositoryPG(dbConn)
 
 	// 4. Worker/Queue
 	processor := worker.NewProcessor(repo)
@@ -50,9 +56,10 @@ func main() {
 
 	// 5. Service
 	svc := service.NewJobService(repo, q)
+	roleSvc := service.NewRoleService(roleRepo)
 
 	// 6. HTTP Server
-	httpSrv := startHTTPServer(cfg, svc)
+	httpSrv := startHTTPServer(cfg, svc, roleSvc)
 
 	// 7. gRPC Server
 	grpcSrv := startGRPCServer(cfg, svc)
@@ -75,9 +82,9 @@ func main() {
 	log.Println("Server exiting")
 }
 
-func startHTTPServer(cfg *config.Config, svc *service.JobService) *http.Server {
+func startHTTPServer(cfg *config.Config, svc *service.JobService, roleSvc *service.RoleService) *http.Server {
 	r := gin.Default()
-	h := httpHandler.NewHandler(svc)
+	h := httpHandler.NewHandler(svc, roleSvc)
 	h.RegisterRoutes(r)
 
 	srv := &http.Server{

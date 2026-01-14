@@ -11,16 +11,27 @@ import (
 )
 
 type Handler struct {
-	svc *service.JobService
+	svc     *service.JobService
+	roleSvc *service.RoleService
 }
 
-func NewHandler(svc *service.JobService) *Handler {
-	return &Handler{svc: svc}
+func NewHandler(svc *service.JobService, roleSvc *service.RoleService) *Handler {
+	return &Handler{svc: svc, roleSvc: roleSvc}
 }
 
 func (h *Handler) RegisterRoutes(r *gin.Engine) {
+	// Job routes
 	r.POST("/jobs", h.SubmitJob)
 	r.GET("/jobs/:id", h.GetJob)
+
+	// Role routes
+	r.POST("/roles", h.CreateRole)
+	r.GET("/roles", h.ListRoles)
+	r.GET("/roles/:id", h.GetRole)
+	r.PUT("/roles/:id", h.UpdateRole)
+	r.DELETE("/roles/:id", h.DeleteRole)
+
+	// Metrics
 	r.GET("/metrics", gin.WrapH(h.promHandler()))
 }
 
@@ -71,4 +82,106 @@ func (h *Handler) promHandler() http.Handler {
 	// We'll handle it in main or here.
 	// But `promhttp` is needed.
 	return promhttp.Handler()
+}
+
+// Role Handlers
+
+type CreateRoleRequest struct {
+	RoleName        string `json:"role_name" binding:"required"`
+	RoleDescription string `json:"role_description"`
+	IsActive        bool   `json:"is_active"`
+}
+
+func (h *Handler) CreateRole(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	var req CreateRoleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	role, err := h.roleSvc.CreateRole(ctx, req.RoleName, req.RoleDescription, req.IsActive)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to create role"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, role)
+}
+
+func (h *Handler) ListRoles(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	roles, err := h.roleSvc.ListRoles(ctx)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to list roles"})
+		return
+	}
+
+	c.JSON(http.StatusOK, roles)
+}
+
+func (h *Handler) GetRole(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "Invalid ID"})
+		return
+	}
+
+	role, err := h.roleSvc.GetRole(c.Request.Context(), uint(id))
+	if err != nil {
+		c.JSON(http.StatusNotFound, ErrorResponse{Error: "Role not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, role)
+}
+
+type UpdateRoleRequest struct {
+	RoleName        string `json:"role_name" binding:"required"`
+	RoleDescription string `json:"role_description"`
+	IsActive        bool   `json:"is_active"`
+}
+
+func (h *Handler) UpdateRole(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	idStr := c.Param("id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "Invalid ID"})
+		return
+	}
+
+	var req UpdateRoleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: err.Error()})
+		return
+	}
+
+	role, err := h.roleSvc.UpdateRole(ctx, uint(id), req.RoleName, req.RoleDescription, req.IsActive)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to update role"})
+		return
+	}
+
+	c.JSON(http.StatusOK, role)
+}
+
+func (h *Handler) DeleteRole(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "Invalid ID"})
+		return
+	}
+
+	if err := h.roleSvc.DeleteRole(c.Request.Context(), uint(id)); err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to delete role"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Role deleted successfully"})
 }
