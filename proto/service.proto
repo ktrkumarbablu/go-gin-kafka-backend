@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "./proto";
+
+service JobService {
+  rpc SubmitJob (SubmitJobRequest) returns (SubmitJobResponse);
+  rpc GetJobStatus (GetJobStatusRequest) returns (GetJobStatusResponse);
+}
+
+message SubmitJobRequest {
+  string type = 1;
+  string payload = 2;
+}
+
+message SubmitJobResponse {
+  uint32 id = 1;
+  string status = 2;
+  string message = 3;
+}
+
+message GetJobStatusRequest {
+  uint32 id = 1;
+}
+
+message GetJobStatusResponse {
+  uint32 id = 1;
+  string status = 2;
+  string type = 3;
+  string created_at = 4;
+}
