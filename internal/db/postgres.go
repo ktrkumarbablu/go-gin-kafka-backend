@@ -21,7 +21,15 @@ func InitDB(cfg *config.Config) *gorm.DB {
 	}
 
 	// Auto Migrate
-	err = db.AutoMigrate(&models.Job{}, &models.Role{})
+	err = db.AutoMigrate(
+		&models.Job{},
+		&models.Role{},
+		&models.User{},
+		&models.UserDetails{},
+		&models.UserSecurity{},
+		&models.SecurityQuestion{},
+		&models.UserSecurityAnswer{},
+	)
 	if err != nil {
 		log.Fatalf("Failed to migrate database: %v", err)
 	}
@@ -50,4 +58,36 @@ func SeedDefaultRoles(db *gorm.DB) {
 	} else {
 		log.Println("Admin role already exists, skipping seed")
 	}
+}
+
+// SeedSecurityQuestions seeds default security questions if they don't exist
+func SeedSecurityQuestions(db *gorm.DB) {
+	defaultQuestions := []string{
+		"What was the name of your first pet?",
+		"What city were you born in?",
+		"What is your mother's maiden name?",
+		"What was the name of your first school?",
+		"What is your favorite book?",
+	}
+
+	for _, questionText := range defaultQuestions {
+		var question models.SecurityQuestion
+		err := db.Where("question_text = ?", questionText).First(&question).Error
+		if err == gorm.ErrRecordNotFound {
+			// Question doesn't exist, create it
+			newQuestion := models.SecurityQuestion{
+				QuestionText: questionText,
+				IsActive:     true,
+			}
+			if err := db.Create(&newQuestion).Error; err != nil {
+				log.Printf("Warning: Failed to seed security question '%s': %v", questionText, err)
+			} else {
+				log.Printf("Security question '%s' seeded successfully", questionText)
+			}
+		} else if err != nil {
+			log.Printf("Warning: Failed to check for security question '%s': %v", questionText, err)
+		}
+	}
+
+	log.Println("Security questions seeding completed")
 }

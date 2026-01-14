@@ -18,6 +18,11 @@ type Config struct {
 	GRPCPort      string
 	WorkerPoolMin int
 	WorkerPoolMax int
+
+	// Security
+	MaxFailedLoginAttempts int
+	LockoutDurationMinutes int
+	PasswordMinLength      int
 }
 
 func LoadConfig() *Config {
@@ -41,6 +46,11 @@ func LoadConfig() *Config {
 	// Worker Pool defaults
 	cfg.WorkerPoolMin = 5
 	cfg.WorkerPoolMax = 20
+
+	// Security defaults
+	cfg.MaxFailedLoginAttempts = 5
+	cfg.LockoutDurationMinutes = 30
+	cfg.PasswordMinLength = 8
 
 	// Flags
 	useKafka := flag.Bool("kafka", false, "Use Kafka for job queue")
